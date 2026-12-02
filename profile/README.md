@@ -11,7 +11,7 @@
 
 <br />
 
-[서비스 바로가기 (Preview)](https://pot-fe-git-develop-plantontrust.vercel.app/) ·
+[서비스 바로가기](https://pot-fe.vercel.app/) ·
 [Frontend](https://github.com/fs14-pot-team2/pot-fe) ·
 [Backend](https://github.com/fs14-pot-team2/pot-be)
 
@@ -208,15 +208,15 @@ flowchart LR
 ![AWS](https://img.shields.io/badge/AWS-232F3E?style=flat-square)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
-| 구분                    | 기술                                     |
-| ----------------------- | ---------------------------------------- |
-| Application             | Vercel, AWS Elastic Beanstalk            |
-| Database                | Amazon RDS (PostgreSQL)                  |
-| Storage & CDN           | Amazon S3, Amazon CloudFront             |
-| Scheduled Tasks         | AWS Lambda, Amazon EventBridge Scheduler |
-| CI/CD & Migration       | GitHub Actions, AWS CodeBuild            |
-| Security & Network      | AWS IAM, OIDC, VPC                       |
-| Management & Monitoring | AWS Systems Manager, Amazon CloudWatch   |
+| 구분                    | 기술                                       |
+| ----------------------- | ------------------------------------------ |
+| Application             | Vercel, AWS Elastic Beanstalk              |
+| Database                | Amazon RDS (PostgreSQL)                    |
+| Storage & CDN           | Amazon S3, Amazon CloudFront               |
+| Scheduled Tasks         | AWS Lambda, Amazon EventBridge Scheduler   |
+| CI/CD & Migration       | GitHub Actions, CodeBuild, Systems Manager |
+| Security & Network      | AWS IAM, OIDC, VPC                         |
+| Management & Monitoring | AWS Systems Manager, Amazon CloudWatch     |
 
 ### Collaboration & Quality
 
@@ -255,6 +255,7 @@ flowchart TB
         CDN["CloudFront"]
         ARTIFACT[("S3 Migration Artifacts")]
         BUILD["AWS CodeBuild"]
+        SSM["AWS Systems Manager"]
 
         EB <-->|"Prisma"| RDS
 
@@ -286,6 +287,8 @@ flowchart TB
     GITFE -->|"Deployment"| VERCEL
     ACTIONS -->|"Migration Package"| ARTIFACT
     ACTIONS -->|"Migration 실행"| BUILD
+    ACTIONS -->|"운영 Migration 실행"| SSM
+    SSM -->|"운영 DB Migration"| RDS
     ACTIONS -->|"검증 및 Migration 성공 후 배포"| EB
 
     classDef frontend fill:#E9F4EB,stroke:#6B9975,color:#294A32
@@ -294,13 +297,14 @@ flowchart TB
     classDef devops fill:#F0EBF8,stroke:#9B86BA,color:#50416D
 
     class USER,VERCEL,PROXY frontend
-    class EB,SCHEDULER,LAMBDA,CDN,BUILD aws
+    class EB,SCHEDULER,LAMBDA,CDN,BUILD,SSM aws
     class RDS,S3,ARTIFACT database
     class GITFE,GITBE,ACTIONS devops
 ```
 
-> 개발 및 QA 환경에서 구축한 주요 인프라와 데이터 흐름입니다.
-> 운영 전환용 배포 파이프라인은 별도로 준비하고 있습니다.
+> 개발 DB와 운영 DB의 마이그레이션 경로를 구분합니다. 개발 DB는 CodeBuild,
+> 운영 DB는 Systems Manager를 사용합니다. 개발 자동 배포는 현재 중단되어 있으며
+> 운영 배포 실행 여부는 GitHub Actions 설정에 따릅니다.
 
 <br />
 
@@ -329,12 +333,14 @@ PostgreSQL Partial Unique Index, 행 잠금 및 트랜잭션을 활용하여
 
 별도의 PostgreSQL 통합 테스트 환경에서 관련 동작을 검증했습니다.
 
-### CI/CD 및 개발 DB 자동 마이그레이션
+### CI/CD 및 DB 마이그레이션
 
 GitHub Actions, S3, CodeBuild, Elastic Beanstalk를 연동하여
-개발 환경의 코드 검증, DB 마이그레이션 및 서버 배포를 자동화했습니다.
+개발 환경의 코드 검증, DB 마이그레이션 및 서버 배포를 구성했으며 자동 배포는 현재 중단했습니다.
+운영 환경의 마이그레이션은 Systems Manager를 통해 실행하도록 구성했습니다.
 
 마이그레이션 성공 여부에 따라 후속 배포를 제어하도록 구성했습니다.
+운영 서비스는 Elastic IP와 DuckDNS를 사용하며 개발 DB와 운영 DB를 분리합니다.
 
 ### 인증 및 사용자 데이터 보호
 
